@@ -107,7 +107,8 @@ internal class AndroidPlatform(private val service: AzinVpnService, private val 
             val flags = OsConstants.IFF_UP or OsConstants.IFF_RUNNING or
                 (if (iface.isLoopback) OsConstants.IFF_LOOPBACK else 0) or (if (iface.supportsMulticast()) OsConstants.IFF_MULTICAST else 0) or (if (iface.isPointToPoint) OsConstants.IFF_POINTOPOINT else 0)
             NetworkInterface().apply {
-                this.name = name; index = iface.index; mtu = lp.mtu.takeIf { it > 0 } ?: iface.mtu
+                this.name = name; index = iface.index
+                mtu = if (Build.VERSION.SDK_INT >= 29) lp.mtu.takeIf { it > 0 } ?: iface.mtu else iface.mtu
                 this.flags = flags
                 addresses = strings(lp.linkAddresses.map { "${it.address.hostAddress!!.substringBefore('%')}/${it.prefixLength}" })
                 dnsServer = strings(lp.dnsServers.mapNotNull { it.hostAddress?.substringBefore('%') })
@@ -120,8 +121,10 @@ internal class AndroidPlatform(private val service: AzinVpnService, private val 
     override fun localDNSTransport(): LocalDNSTransport? = null // Explicit physical DNS transport in BoxConfig.
     override fun useProcFS() = Build.VERSION.SDK_INT < 29
     override fun findConnectionOwner(ipProtocol: Int, sourceAddress: String, sourcePort: Int, destinationAddress: String, destinationPort: Int): Int {
-        check(Build.VERSION.SDK_INT >= 29)
-        return cm.getConnectionOwnerUid(ipProtocol, InetSocketAddress(sourceAddress, sourcePort), InetSocketAddress(destinationAddress, destinationPort))
+        if (Build.VERSION.SDK_INT >= 29) {
+            return cm.getConnectionOwnerUid(ipProtocol, InetSocketAddress(sourceAddress, sourcePort), InetSocketAddress(destinationAddress, destinationPort))
+        }
+        throw UnsupportedOperationException("Connection owner lookup requires Android 10; use procfs on older Android versions")
     }
     override fun packageNameByUid(uid: Int): String = service.packageManager.getPackagesForUid(uid)?.firstOrNull().orEmpty()
     override fun uidByPackageName(packageName: String): Int = service.packageManager.getApplicationInfo(packageName, 0).uid
