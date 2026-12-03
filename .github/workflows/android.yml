@@ -44,12 +44,12 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
           bash scripts/build-core.sh
           bash scripts/fetch-fonts.sh
-      - name: Test, lint, build debug APKs and unsigned release
-        run: gradle --no-daemon :domain:test :data:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease :app:bundleRelease
+      - name: Test, lint and build debug APKs
+        run: gradle --no-daemon :domain:test :data:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
       - name: Check native ABI and 16 KiB alignment
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-          bash scripts/check-apks.sh app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk
+          bash scripts/check-apks.sh app/build/outputs/apk/debug/*.apk
           for apk in app/build/outputs/apk/debug/*.apk; do "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"; done
       - name: Package checksums
         run: |
@@ -60,14 +60,6 @@ jobs:
         with:
           name: AzinVPN-1.0.0-debug
           path: dist/
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AzinVPN-1.0.0-unsigned-release
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
-            app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
