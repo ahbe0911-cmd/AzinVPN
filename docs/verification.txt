@@ -1,0 +1,29 @@
+Phase 6 local verification
+PASS reconnect schedule
+PASS reconnect bound
+PASS negative retry rejected
+PASS Iran routing default
+PASS global routing
+PASS Iran bypass
+PASS LAN bypass
+PASS foreign no direct fallback
+PASS hysteria alias
+PASS unknown protocol
+PASS base64 standard
+PASS base64 Persian
+PASS base64 URL-safe
+PASS base64 invalid
+PASS usage remaining
+PASS usage overflow safe
+PASS invalid package
+PASS own exclusion prohibited
+PASS custom bypass independent
+PASS version update
+PASS version no downgrade
+PASS prerelease unsupported
+PASS valid repo
+PASS invalid repo
+PASS count=24
+
+Static checks: 8 XML files parsed; 173 bilingual string keys match; 159 app resource references resolve; TOML and two YAML documents parsed; shell scripts bash -n passed.
+Android Gradle build, full unit tests, AAR, APK, AAB, CI, instrumentation and real VPN/bank/DNS tests: NOT RUN. Environment lacks Android SDK, Gradle and Maven DNS access.

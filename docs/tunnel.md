@@ -1,0 +1,29 @@
+# Phase 3: native sing-box Android tunnel
+
+The adapter targets the Go mobile API of SagerNet/sing-box tag v1.12.0 (GPL-3.0). It is deliberately pinned to a known API, not described as the current or secure-latest engine. Upgrade and security audit before release. Source: https://github.com/SagerNet/sing-box/tree/v1.12.0/experimental/libbox ; build: https://github.com/SagerNet/sing-box/blob/v1.12.0/Makefile.
+
+## Build
+Use Linux/WSL with JDK 17, Go 1.24.5, Android SDK 35, NDK 28.2.13676358, git, make, Gradle 8.11.1. Set ANDROID_HOME and ANDROID_NDK_HOME. Execute `bash scripts/build-core.sh`, then `gradle wrapper --gradle-version 8.11.1 --distribution-type bin`, then `./gradlew :domain:test :data:testDebugUnitTest :app:lintDebug :app:assembleDebug`. The native library is built from upstream source, not a random binary. No AAR is included. Retain the source corresponding to any distributed binary under GPL. Check AAR ELF alignment for 16 KB Android pages before release. The CI workflow performs these build steps when pushed to GitHub; it has not been run here.
+
+## Routing and DNS
+The `BoxConfig` generator maps the five protocols to sing-box JSON, including supported TLS, Reality, WS, gRPC and Hysteria2 Salamander parameters. Unknown transports, insecure TLS, Shadowsocks plugins, certain Hysteria2 options and unsupported security types are rejected; not every share-link extension is supported. TLS fragmentation is not implemented.
+
+`VpnService.Builder` establishes IPv4 and IPv6 full routes, with a virtual IPv4 DNS peer. libbox opens the tunnel and duplicates the file descriptor. Protected sockets bind to a non-VPN underlying network. The original descriptor remains owned by Android. The platform callback tracks interface changes; a changed physical DNS address queues a service rebuild, which can create a brief unprotected interval. If the underlying link disappears, the core may fail until another link appears; there is no guaranteed reconnect watchdog yet. The service does not claim kill-switch/Always-on support. Android may use the underlying network while disconnected or during start/stop.
+
+Order: authenticated loopback probe -> proxy; sniff -> hijack DNS -> .ir/geosite-ir direct -> LAN/private direct (if selected) -> geoip-ir direct -> final proxy. Default DNS: HTTPS via proxy to Cloudflare (1.1.1.1, TLS name cloudflare-dns.com); .ir and geosite-ir through first usable DNS address of physical link (UDP). Proxy endpoint bootstrap DNS also uses physical DNS, an intentional exception. App-excluded traffic bypasses this policy, and browser-managed DoH / encrypted DNS is not universally intercepted. LAN IP rule is not a DNS exception for arbitrary LAN names. DNS changes trigger reconnect rather than dynamic transport. System Private DNS and captive portals are device test cases. The native engine's `remote` rule sets load from Chocolate4U's `rule-set` branch (geosite-ir.srs and geoip-ir.srs), fetched via proxy, validated by the core, cached in a private `rules.db` and updated every 24h while the core runs. Invalid updates are rejected before replacing rules by upstream logic; test cache recovery. First start requires access through the proxy to the rule files. The moving upstream SRS branch may introduce a newer format; compatibility is a release gate. Refresh while disconnected is not implemented. Source: https://github.com/Chocolate4U/Iran-sing-box-rules ; https://github.com/SagerNet/sing-box/blob/v1.12.0/route/rule/rule_set_remote.go.
+
+## App bypass
+Seed packages are Digikala (`com.digikala.diagon`), Snapp (`cab.snapp.passenger`, `cab.snapp.passenger.play`); `VpnService.Builder.addDisallowedApplication` excludes installed visible packages. These are seed identifiers, not a verified complete bank/PSP catalog. The package store is editable through code; full UI and package visibility policy are Phase 5. Android lockdown prevents exclusion from behaving as ordinary bypass. No SMS permission is used and the VPN does not intercept cellular SMS; banking app connectivity and VPN/root detection still require physical device verification. Outside Iran, DIRECT uses the local country IP, not an Iranian exit.
+
+## Probe
+The loopback mixed inbound binds to 127.0.0.1 only with per-session random credentials. The app uses explicit authenticated HTTP CONNECT to https://www.gstatic.com/generate_204, requires HTTP 204 and records elapsed milliseconds to Room for selected server; no direct fallback. This measures a full HTTPS request, not ICMP or pure RTT. A running TUN is not proof of Internet reachability; the test screen reports these separately. Server-by-server parallel testing and auto-select are later work. The probe endpoint sees VPN egress, and users should be informed in release UI.
+
+## Device acceptance checklist (not performed)
+- Install signed debug on API 24, 29, 34, 35, and 16 KB page size device; start and stop 20 times and revoke VPN permission during startup.
+- Connect each protocol with a real test server; check Reality, WS and gRPC against known-good peers; compare exit IP to proxy server.
+- Access .ir and Iranian non-.ir site and literal Iran IP; verify direct path using a controlled server or capture on physical link.
+- Verify foreign sites/probe through proxy, including IPv6; shut proxy down and confirm ordinary foreign traffic does not fall back while TUN remains active.
+- Capture DNS for .ir and foreign queries; confirm physical resolver vs encrypted proxy DoH; verify Android Private DNS, encrypted app DNS, and Wi-Fi-to-cellular transitions.
+- Test Iranian bank/PSP packages after verifying their IDs and signing identities; validate OTP, transactions, no VPN/root detection bypass claims.
+- Test first rule download, refresh, malformed rule set, cached startup offline and format compatibility.
+- Review release R8, foreground service declarations, package visibility, always-on/lockdown behavior, privacy statement and GPL corresponding source.

@@ -1,0 +1,30 @@
+import org.azin.vpn.domain.*
+fun main() {
+    var count = 0
+    fun verify(label: String, condition: Boolean) { check(condition) { label }; println("PASS $label"); count++ }
+    verify("reconnect schedule", (0..5).map(ReconnectPolicy::delayMillis) == listOf(2000L,4000L,8000L,16000L,32000L,32000L))
+    verify("reconnect bound", ReconnectPolicy.delayMillis(Int.MAX_VALUE)==32000L)
+    verify("negative retry rejected", runCatching { ReconnectPolicy.delayMillis(-1) }.isFailure)
+    verify("Iran routing default", RoutingDefaults().iranRuleSetTags == setOf("geosite-ir","geoip-ir"))
+    verify("global routing", RoutingDefaults(mode=RoutingMode.GLOBAL).iranRuleSetTags.isEmpty())
+    verify("Iran bypass", RoutingDefaults().bypassIranianApps)
+    verify("LAN bypass", RoutingDefaults().bypassLan)
+    verify("foreign no direct fallback", RoutingDefaults().blockForeignFallbackToDirect)
+    verify("hysteria alias", ProxyProtocol.fromScheme("HY2") == ProxyProtocol.HYSTERIA2)
+    verify("unknown protocol", ProxyProtocol.fromScheme("http")==null)
+    verify("base64 standard", Base64Text.decode("aGVsbG8=")=="hello")
+    verify("base64 Persian", Base64Text.decode("2LPZhNin2YU=")=="سلام")
+    verify("base64 URL-safe", Base64Text.decode("Pz8_")=="???")
+    verify("base64 invalid", runCatching { Base64Text.decode("a===") }.isFailure)
+    verify("usage remaining", SubscriptionUsage.parse("upload=10;download=20;total=100;expire=1234").remaining==70L)
+    verify("usage overflow safe", SubscriptionUsage(Long.MAX_VALUE,Long.MAX_VALUE,100L,null).remaining==0L)
+    verify("invalid package", !PackagePolicy.valid("foo/evil"))
+    verify("own exclusion prohibited", PackagePolicy.exclusions(true,setOf("org.azin.vpn"),setOf("com.example.app"),"org.azin.vpn")==setOf("com.example.app"))
+    verify("custom bypass independent", PackagePolicy.exclusions(false,setOf("com.bank.app"),setOf("com.example.app"),"org.azin.vpn")==setOf("com.example.app"))
+    verify("version update", ReleaseVersion.newer("v1.0.1","1.0.0")==true)
+    verify("version no downgrade", ReleaseVersion.newer("v0.9.9","1.0.0")==false)
+    verify("prerelease unsupported", ReleaseVersion.newer("v1.0.1-beta","1.0.0")==null)
+    verify("valid repo", ReleaseVersion.validRepository("example/azin-vpn"))
+    verify("invalid repo", !ReleaseVersion.validRepository("example/../repo"))
+    println("PASS count=$count")
+}

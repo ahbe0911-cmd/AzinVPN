@@ -1,0 +1,64 @@
+name: Azin signed distribution build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signed:
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.5'
+          cache: false
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+      - name: Build native engine and fonts
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          bash scripts/build-core.sh
+          bash scripts/fetch-fonts.sh
+      - name: Assemble signed artifacts
+        env:
+          AZIN_KEYSTORE_B64: ${{ secrets.AZIN_KEYSTORE_B64 }}
+          AZIN_STORE_PASSWORD: ${{ secrets.AZIN_STORE_PASSWORD }}
+          AZIN_KEY_ALIAS: ${{ secrets.AZIN_KEY_ALIAS }}
+          AZIN_KEY_PASSWORD: ${{ secrets.AZIN_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${AZIN_KEYSTORE_B64:?Missing release keystore}"
+          : "${AZIN_STORE_PASSWORD:?Missing password}"
+          : "${AZIN_KEY_ALIAS:?Missing alias}"
+          : "${AZIN_KEY_PASSWORD:?Missing key password}"
+          export AZIN_KEYSTORE_PATH="$RUNNER_TEMP/azin-distribution.jks"
+          umask 077
+          trap 'rm -f "$AZIN_KEYSTORE_PATH"' EXIT
+          printf '%s' "$AZIN_KEYSTORE_B64" | base64 --decode > "$AZIN_KEYSTORE_PATH"
+          gradle --no-daemon :domain:test :data:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease
+      - name: Verify APK signatures and native alignment
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          bash scripts/check-apks.sh app/build/outputs/apk/release/*.apk
+          mkdir -p dist
+          for apk in app/build/outputs/apk/release/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+            cp "$apk" dist/
+          done
+          cp app/build/outputs/bundle/release/*.aab dist/
+          (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AzinVPN-1.0.0-signed
+          path: dist/
+          if-no-files-found: error

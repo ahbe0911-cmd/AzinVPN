@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <package android:name="ir.tejaratbank.tata.mobile.android.tejarat" />
+        <package android:name="com.refahbank.dpi.android" />
+        <package android:name="mob.banking.android.resalat" />
+        <package android:name="com.tosan.dara.postbank" />
+        <package android:name="ir.tgbs.peccharge" />
+        <package android:name="com.adpdigital.mbs.ayande" />
+        <package android:name="com.sadadpsp.eva" />
+        <package android:name="ir.stsepehr.hamrahcard" />
+        <package android:name="ir.hafhashtad.android780" />
+        <package android:name="com.pmb.mobile" />
+        <package android:name="ir.bmi.bam.nativeweb" />
+        <package android:name="com.isc.bsinew" />
+        <package android:name="mob.banking.android.sepah" />
+        <package android:name="mob.banking.android.pasargad" />
+        <package android:name="com.parsmobapp" />
+        <package android:name="com.bki.mobilebanking.android" />
+        <package android:name="com.ada.mbank.mehr" />
+        <package android:name="com.tosan.dara.mehriran" />
+        <package android:name="ir.izbank.omnichannel" />
+        <package android:name="co.nilin.faraznative" />
+        <package android:name="com.sibche.aspardproject.app" />
+        <package android:name="ir.sep.sesoot" />
+        <package android:name="com.digikala.diagon" />
+        <package android:name="cab.snapp.passenger" />
+        <package android:name="cab.snapp.passenger.play" />
+        <package android:name="taxi.tapsi.passenger" />
+    </queries>
+    <application
+        android:name=".AzinApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@drawable/ic_azin"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Azin"
+        android:usesCleartextTraffic="false">
+        <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" android:exported="false" tools:node="merge">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" tools:node="remove" />
+        </provider>
+        <service android:name=".tunnel.AzinVpnService" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="true" android:foregroundServiceType="specialUse">
+            <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-initiated encrypted VPN connection" />
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="true" />
+        </service>
+        <service android:name="androidx.appcompat.app.AppLocalesMetadataHolderService" android:enabled="false" android:exported="false">
+            <meta-data android:name="autoStoreLocales" android:value="true" />
+        </service>
+        <service android:name=".tunnel.AzinTileService" android:label="@string/app_name" android:icon="@drawable/ic_azin" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <activity android:name=".tunnel.TileConnectActivity" android:exported="false" />
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
