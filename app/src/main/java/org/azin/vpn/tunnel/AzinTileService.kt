@@ -30,6 +30,12 @@ class AzinTileService : TileService() {
     }
     override fun onStopListening() { listening?.cancel(); listening = null; super.onStopListening() }
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
+    // The Intent overload is supported only below API 34; never invoke it on Android 14+.
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("DEPRECATION")
+    private fun startLegacyActivity(intent: Intent) {
+        if (Build.VERSION.SDK_INT < 34) startActivityAndCollapse(intent)
+    }
     override fun onClick() {
         super.onClick()
         unlockAndRun {
@@ -38,7 +44,7 @@ class AzinTileService : TileService() {
                 TunnelState.Idle, is TunnelState.Failed -> {
                     val intent = Intent(this, TileConnectActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, 100, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-                    else { @Suppress("DEPRECATION") startActivityAndCollapse(intent) }
+                    else startLegacyActivity(intent)
                 }
                 else -> Unit
             }
