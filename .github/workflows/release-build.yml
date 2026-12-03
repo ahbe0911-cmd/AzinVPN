@@ -57,7 +57,8 @@ jobs:
           umask 077
           trap 'rm -f "$AZIN_KEYSTORE_PATH"' EXIT
           printf '%s' "$AZIN_KEYSTORE_B64" | base64 --decode > "$AZIN_KEYSTORE_PATH"
-          gradle --no-daemon :domain:test :data:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease
+          gradle --no-daemon :domain:test :data:testDebugUnitTest :app:lintRelease :app:assembleRelease --stacktrace
+          gradle --no-daemon -PazinBundle=true :app:bundleRelease --stacktrace
       - name: Verify APK signatures and native alignment
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
